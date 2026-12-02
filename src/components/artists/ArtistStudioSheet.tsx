@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Eye, EyeOff, Loader2, Music2, Save, Trash2 } from "lucide-react";
 import { toast as notify } from "@/hooks/use-toast";
@@ -66,6 +67,7 @@ const ArtistStudioSheet = ({ open, onOpenChange }: Props) => {
   const refresh = async () => {
     await queryClient.invalidateQueries({ queryKey: ["own-artist", user?.id] });
     await queryClient.invalidateQueries({ queryKey: ["artist-suggestions"] });
+    await queryClient.invalidateQueries({ queryKey: ["artist-profile"] });
     await ownArtist.refetch();
   };
 
@@ -117,7 +119,7 @@ const ArtistStudioSheet = ({ open, onOpenChange }: Props) => {
       const currentArtist = await ensureArtist();
       let mediaUrl = media.url.trim();
       if (media.sourceMode === "upload" && media.file) {
-        uploadedPath = `${currentArtist.id}/${crypto.randomUUID()}.${safeUploadFilename(media.file.name)}`;
+        uploadedPath = `${user.id}/${currentArtist.id}/${crypto.randomUUID()}.${safeUploadFilename(media.file.name)}`;
         const { error } = await supabase.storage.from(ARTIST_MEDIA_BUCKET).upload(uploadedPath, media.file, { contentType: media.file.type, upsert: false });
         if (error) throw error;
         mediaUrl = supabase.storage.from(ARTIST_MEDIA_BUCKET).getPublicUrl(uploadedPath).data.publicUrl;
@@ -189,8 +191,8 @@ const ArtistStudioSheet = ({ open, onOpenChange }: Props) => {
         <div className="sticky top-0 z-10 border-b border-border bg-background/95 px-5 pb-4 pt-3 backdrop-blur-lg">
           <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-muted" />
           <SheetHeader className="pr-8 text-left">
-            <SheetTitle className="text-xl">Artist intro & media</SheetTitle>
-            <SheetDescription>Give people something to hear or see before they follow.</SheetDescription>
+            <SheetTitle className="text-xl">Your page</SheetTitle>
+            <SheetDescription>Name, practice, and the work people hear or see before they follow.</SheetDescription>
           </SheetHeader>
         </div>
 
@@ -208,6 +210,11 @@ const ArtistStudioSheet = ({ open, onOpenChange }: Props) => {
                   </span>
                 </button>
               )}
+              {artist && (
+                <Link to={`/artist/${artist.id}`} onClick={() => onOpenChange(false)} className="inline-flex text-sm font-semibold text-primary">
+                  View your page
+                </Link>
+              )}
 
               <ArtistProfileFields value={profile} onChange={setProfile} disabled={saving} idPrefix="studio-artist" />
               <button type="button" onClick={saveProfile} disabled={saving || !profile.name.trim()} className="flex w-full items-center justify-center gap-2 rounded-xl bg-secondary py-3 text-sm font-semibold text-foreground disabled:opacity-50">
@@ -215,11 +222,11 @@ const ArtistStudioSheet = ({ open, onOpenChange }: Props) => {
               </button>
 
               <div className="border-t border-border pt-5">
-                <h3 className="text-base font-semibold text-foreground">Add an intro</h3>
-                <p className="mb-3 mt-1 text-xs text-muted-foreground">A direct demo link, streaming page, artwork URL, or upload.</p>
+                <h3 className="text-base font-semibold text-foreground">Add work</h3>
+                <p className="mb-3 mt-1 text-xs text-muted-foreground">A demo, a photo of the work, a streaming page, or an upload.</p>
                 <ArtistMediaPicker value={media} onChange={setMedia} disabled={saving} idPrefix="studio-media" />
                 <button type="button" onClick={addMedia} disabled={saving || !profile.name.trim()} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground disabled:opacity-50">
-                  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Music2 className="h-4 w-4" />} Add intro & show in Follow
+                  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Music2 className="h-4 w-4" />} Add work and show in Follow
                 </button>
               </div>
 

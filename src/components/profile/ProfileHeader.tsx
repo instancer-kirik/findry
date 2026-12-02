@@ -19,7 +19,7 @@ const ProfileHeader: React.FC<ProfileHeaderProps> = ({
       <Avatar className="h-24 w-24">
         <AvatarImage src={profile.avatar_url || undefined} alt={profile.full_name || ''} />
         <AvatarFallback>
-          {profile.full_name?.charAt(0) || profile.username.charAt(0)}
+          {profile.full_name?.charAt(0) || profile.username?.charAt(0) || "?"}
         </AvatarFallback>
       </Avatar>
       

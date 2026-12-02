@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  artistPracticeLabel,
   isExternalStreamingPage,
   safeUploadFilename,
   splitCommaValues,
@@ -27,6 +28,12 @@ describe("artist intro media", () => {
   it("sends streaming pages to their own player", () => {
     assert.equal(isExternalStreamingPage("https://soundcloud.com/artist/demo"), true);
     assert.equal(isExternalStreamingPage("https://cdn.example.com/demo.mp3"), false);
+  });
+
+  it("labels maker practices without inventing a type", () => {
+    assert.equal(artistPracticeLabel("maker"), "Maker");
+    assert.equal(artistPracticeLabel("truck builder"), "truck builder");
+    assert.equal(artistPracticeLabel(null), null);
   });
 
   it("deduplicates tags and keeps upload extensions safe", () => {

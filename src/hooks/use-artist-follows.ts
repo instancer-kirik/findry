@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
-import type { ArtistMediaRecord, ArtistRecord } from "@/lib/artist-media";
+import type { ArtistListing, ArtistMediaRecord, ArtistRecord } from "@/lib/artist-media";
 import { ARTIST_MEDIA_BUCKET } from "@/lib/artist-media";
 
 const artistFields = "id, owner_id, name, type, subtype, location, bio, tags, styles, disciplines, image_url, is_discoverable";
@@ -79,6 +79,68 @@ export function useToggleArtistFollow() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["artist-follows", user?.id] });
+    },
+  });
+}
+
+export interface ArtistProfileResult extends ArtistRecord {
+  listings: ArtistListing[];
+  hiddenMediaCount: number;
+}
+
+export function useArtistProfile(artistId: string | undefined) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["artist-profile", artistId, user?.id ?? null],
+    enabled: !!artistId,
+    queryFn: async (): Promise<ArtistProfileResult | null> => {
+      const { data: artist, error } = await supabase
+        .from("artists")
+        .select(artistFields)
+        .eq("id", artistId!)
+        .maybeSingle();
+      if (error) throw error;
+      if (!artist) return null;
+
+      const { data: media, error: mediaError } = await supabase
+        .from("artist_media")
+        .select(mediaFields)
+        .eq("artist_id", artist.id)
+        .order("position", { ascending: true })
+        .order("created_at", { ascending: true });
+      if (mediaError) throw mediaError;
+
+      const rows = (media || []) as unknown as ArtistMediaRecord[];
+      const publicMedia = rows.filter((item) => !item.storage_path);
+      const privateMedia = rows.filter((item) => item.storage_path);
+      const visibleMedia = user ? await resolveMediaUrls(rows) : publicMedia;
+
+      let listings: ArtistListing[] = [];
+      if (artist.owner_id) {
+        const { data: ownership, error: ownershipError } = await supabase
+          .from("content_ownership")
+          .select("content_id")
+          .eq("owner_id", artist.owner_id)
+          .eq("content_type", "resource");
+        if (ownershipError) throw ownershipError;
+        const ids = [...new Set((ownership || []).map((row) => row.content_id))];
+        if (ids.length) {
+          const { data: resources, error: resourcesError } = await supabase
+            .from("resources")
+            .select("id, name, type, subtype, location, image_url")
+            .in("id", ids)
+            .order("name", { ascending: true });
+          if (resourcesError) throw resourcesError;
+          listings = (resources || []) as ArtistListing[];
+        }
+      }
+
+      return {
+        ...(artist as unknown as ArtistRecord),
+        artist_media: visibleMedia,
+        listings,
+        hiddenMediaCount: user ? 0 : privateMedia.length,
+      };
     },
   });
 }

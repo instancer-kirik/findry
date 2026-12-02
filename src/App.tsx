@@ -154,6 +154,7 @@ const App: React.FC = () => {
         <Route path="/discover/projects" element={<ProjectsShowcase />} />
         <Route path="/grouper" element={<Grouper />} />
         <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/profile/setup" element={<Navigate to="/profile?panel=artist" replace />} />
         <Route path="/profile/:id" element={<ProfilePage />} />
         <Route path="/profile-setup" element={<ProfileSetup />} />
         <Route path="/create-event" element={<CreateEvent />} />

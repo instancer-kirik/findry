@@ -1,6 +1,19 @@
 export const ARTIST_MEDIA_BUCKET = "artist-media";
 export const MAX_ARTIST_MEDIA_BYTES = 50 * 1024 * 1024;
 
+export const ARTIST_PRACTICES = [
+  { value: "musician", label: "Music" },
+  { value: "visual_artist", label: "Visual art" },
+  { value: "maker", label: "Maker" },
+  { value: "multidisciplinary", label: "Multidisciplinary" },
+  { value: "other", label: "Other creative work" },
+] as const;
+
+export function artistPracticeLabel(type: string | null): string | null {
+  if (!type) return null;
+  return ARTIST_PRACTICES.find((practice) => practice.value === type)?.label ?? type;
+}
+
 export type ArtistMediaKind = "audio" | "image";
 
 export interface ArtistMediaRecord {
@@ -29,6 +42,15 @@ export interface ArtistRecord {
   image_url: string | null;
   is_discoverable?: boolean;
   artist_media: ArtistMediaRecord[];
+}
+
+export interface ArtistListing {
+  id: string;
+  name: string;
+  type: string;
+  subtype: string | null;
+  location: string | null;
+  image_url: string | null;
 }
 
 export function validateHttpUrl(value: string): string | null {

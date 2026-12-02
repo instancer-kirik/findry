@@ -92,7 +92,7 @@ const Discover = () => {
   // Handler for add new button with auth check
   const handleAddNew = (type: string) => {
     const routes: Record<string, string> = {
-      artists: "/profile/setup", // Artists go to profile setup
+      artists: "/profile?panel=artist",
       events: "/events/create",
       projects: "/projects/create",
       resources: "/create-resource",

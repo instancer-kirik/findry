@@ -1,18 +1,19 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Check, Loader2, LogIn, Music2, Plus, Search, UserPlus } from "lucide-react";
+import { Loader2, LogIn, Music2, Search, UserPlus } from "lucide-react";
 import Layout from "@/components/layout/Layout";
+import ArtistFollowButton from "@/components/artists/ArtistFollowButton";
 import ArtistMediaPreview from "@/components/artists/ArtistMediaPreview";
 import ArtistStudioSheet from "@/components/artists/ArtistStudioSheet";
-import { useArtistFollows, useArtistSuggestions, useToggleArtistFollow } from "@/hooks/use-artist-follows";
+import { useArtistSuggestions } from "@/hooks/use-artist-follows";
 import { useAuth } from "@/hooks/use-auth";
-import { toast } from "@/hooks/use-toast";
-import type { ArtistRecord } from "@/lib/artist-media";
+import { artistPracticeLabel, type ArtistRecord } from "@/lib/artist-media";
 
 const filters = [
   { id: "all", label: "All work" },
   { id: "music", label: "Music" },
   { id: "art", label: "Visual art" },
+  { id: "maker", label: "Makers" },
   { id: "multi", label: "Multidisciplinary" },
 ] as const;
 
@@ -20,20 +21,7 @@ type FilterId = (typeof filters)[number]["id"];
 
 const ArtistSuggestionCard = ({ artist }: { artist: ArtistRecord }) => {
   const [showAll, setShowAll] = useState(false);
-  const { data: follows } = useArtistFollows();
-  const toggleFollow = useToggleArtistFollow();
-  const following = follows?.has(artist.id) || false;
   const visibleMedia = showAll ? artist.artist_media : artist.artist_media.slice(0, 3);
-  const pending = toggleFollow.isPending && toggleFollow.variables?.artistId === artist.id;
-
-  const handleFollow = async () => {
-    try {
-      await toggleFollow.mutateAsync({ artistId: artist.id, following });
-      toast({ title: following ? `Unfollowed ${artist.name}` : `Following ${artist.name}` });
-    } catch (error: any) {
-      toast({ title: error.message || "Could not update this follow.", variant: "destructive" });
-    }
-  };
 
   return (
     <article className="flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
@@ -47,23 +35,14 @@ const ArtistSuggestionCard = ({ artist }: { artist: ArtistRecord }) => {
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <h2 className="truncate text-lg font-bold text-foreground">{artist.name}</h2>
+            <h2 className="truncate text-lg font-bold text-foreground">
+              <Link to={`/artist/${artist.id}`} className="hover:text-primary">{artist.name}</Link>
+            </h2>
             <p className="text-xs text-muted-foreground">
-              {[artist.subtype || artist.type, artist.location].filter(Boolean).join(" · ")}
+              {[artist.subtype || artistPracticeLabel(artist.type), artist.location].filter(Boolean).join(" · ")}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={handleFollow}
-            disabled={toggleFollow.isPending}
-            aria-label={following ? `Unfollow ${artist.name}` : `Follow ${artist.name}`}
-            className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
-              following ? "bg-secondary text-foreground" : "bg-primary text-primary-foreground"
-            } disabled:opacity-50`}
-          >
-            {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : following ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-            {following ? "Following" : "Follow"}
-          </button>
+          <ArtistFollowButton artistId={artist.id} artistName={artist.name} />
         </div>
 
         {artist.bio && <p className="mt-3 text-sm leading-relaxed text-foreground/85">{artist.bio}</p>}
@@ -104,6 +83,7 @@ const FollowArtists = () => {
       const matchesFilter = filter === "all"
         || (filter === "music" && artist.type === "musician")
         || (filter === "art" && artist.type === "visual_artist")
+        || (filter === "maker" && artist.type === "maker")
         || (filter === "multi" && artist.type === "multidisciplinary");
       if (!matchesFilter) return false;
       if (!term) return true;

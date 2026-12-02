@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { TabsContent } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,20 +7,29 @@ import { Profile } from '@/types/profile';
 import { Plus, MapPin, Package } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
+import { useOwnArtist } from '@/hooks/use-artist-follows';
+import { artistPracticeLabel } from '@/lib/artist-media';
 import ProfileCalendar from './ProfileCalendar';
 import LinkedAccounts from './LinkedAccounts';
+import AccountSettings from './AccountSettings';
 
 interface ProfileTabsContentProps {
   profile: Profile;
   isOwnProfile: boolean;
+  onEditArtist: () => void;
+  onSaveAccount: (values: { full_name: string; username: string; bio: string }) => Promise<unknown>;
 }
 
 const ProfileTabsContent: React.FC<ProfileTabsContentProps> = ({
   profile,
-  isOwnProfile
+  isOwnProfile,
+  onEditArtist,
+  onSaveAccount,
 }) => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const ownArtist = useOwnArtist(isOwnProfile);
+  const artist = ownArtist.data;
   const [resources, setResources] = useState<any[]>([]);
   const [loadingResources, setLoadingResources] = useState(false);
 
@@ -68,27 +77,67 @@ const ProfileTabsContent: React.FC<ProfileTabsContentProps> = ({
   return (
     <>
       <TabsContent value="overview" className="space-y-6">
-        <div className="text-center py-12 border rounded-lg bg-muted/20">
-          <p className="text-muted-foreground">No overview content to display yet</p>
-          {isOwnProfile && (
-            <p className="mt-2">
-              <a href="/profile/edit" className="text-primary hover:underline">
-                Add some content to your profile
-              </a>
-            </p>
-          )}
-        </div>
+        <Card>
+          <CardHeader>
+            <CardTitle>Artist page</CardTitle>
+            <CardDescription>
+              {profile.full_name || profile.username || "This account"} owns the artist page. People follow that page. This account profile stays the login and settings.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {ownArtist.isLoading ? (
+              <p className="text-sm text-muted-foreground">Loading the artist page…</p>
+            ) : artist ? (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="font-medium">{artist.name}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {[artist.subtype || artistPracticeLabel(artist.type), artist.is_discoverable ? "Visible in Follow" : "Hidden from Follow"].filter(Boolean).join(" · ")}
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <Button variant="outline" asChild>
+                    <Link to={`/artist/${artist.id}`}>Open artist page</Link>
+                  </Button>
+                  {isOwnProfile && <Button onClick={onEditArtist}>Edit artist page</Button>}
+                </div>
+              </div>
+            ) : isOwnProfile ? (
+              <Button onClick={onEditArtist}>Create your artist page</Button>
+            ) : (
+              <p className="text-sm text-muted-foreground">No artist page yet.</p>
+            )}
+          </CardContent>
+        </Card>
       </TabsContent>
 
       <TabsContent value="content">
-        <div className="text-center py-12 border rounded-lg bg-muted/20">
-          <p className="text-muted-foreground">No content to display yet</p>
-          {isOwnProfile && (
-            <p className="mt-2">
-              <a href="/content/create" className="text-primary hover:underline">
-                Create your first content
-              </a>
-            </p>
+        <div className="space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="text-lg font-semibold">Work on the artist page</h3>
+            {isOwnProfile && (
+              <Button onClick={onEditArtist}>
+                <Plus className="mr-2 h-4 w-4" />
+                Add work
+              </Button>
+            )}
+          </div>
+          {artist?.artist_media.length ? (
+            <ul className="space-y-2">
+              {artist.artist_media.map((item) => (
+                <li key={item.id} className="rounded-lg border px-4 py-3">
+                  <p className="font-medium">{item.title}</p>
+                  <p className="text-sm capitalize text-muted-foreground">{item.kind === "audio" ? "Demo" : "Image"}</p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="rounded-lg border bg-muted/20 px-4 py-12 text-center">
+              <p className="text-muted-foreground">No work on the artist page yet.</p>
+              {isOwnProfile && (
+                <Button className="mt-4" onClick={onEditArtist}>Add a demo or a photo</Button>
+              )}
+            </div>
           )}
         </div>
       </TabsContent>
@@ -178,20 +227,23 @@ const ProfileTabsContent: React.FC<ProfileTabsContentProps> = ({
       </TabsContent>
 
       <TabsContent value="connections">
-        <div className="text-center py-12 border rounded-lg bg-muted/20">
-          <p className="text-muted-foreground">No connections to display yet</p>
-          {isOwnProfile && (
-            <p className="mt-2">
-              <a href="/connections" className="text-primary hover:underline">
-                View your connections
-              </a>
-            </p>
-          )}
+        <div className="rounded-lg border bg-muted/20 px-4 py-12 text-center">
+          <p className="text-muted-foreground">Follow lives on the artist pages, not on this account.</p>
+          <Button className="mt-4" variant="outline" asChild>
+            <Link to="/follow">Browse artists to follow</Link>
+          </Button>
         </div>
       </TabsContent>
 
       {isOwnProfile && (
         <TabsContent value="settings" className="space-y-6">
+          <AccountSettings
+            fullName={profile.full_name || ""}
+            username={profile.username || ""}
+            bio={profile.bio || ""}
+            artist={artist}
+            onSave={onSaveAccount}
+          />
           <LinkedAccounts />
         </TabsContent>
       )}

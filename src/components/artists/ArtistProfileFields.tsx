@@ -1,3 +1,5 @@
+import { ARTIST_PRACTICES } from "@/lib/artist-media";
+
 export interface ArtistProfileDraft {
   name: string;
   type: string;
@@ -30,15 +32,14 @@ const ArtistProfileFields = ({ value, onChange, disabled = false, idPrefix = "ar
         <div>
           <label htmlFor={`${idPrefix}-type`} className="mb-1 block text-xs font-medium text-muted-foreground">Practice</label>
           <select id={`${idPrefix}-type`} value={value.type} disabled={disabled} onChange={(e) => update({ type: e.target.value })} className={inputClass}>
-            <option value="musician">Music</option>
-            <option value="visual_artist">Visual art</option>
-            <option value="multidisciplinary">Multidisciplinary</option>
-            <option value="other">Other creative work</option>
+            {ARTIST_PRACTICES.map((practice) => (
+              <option key={practice.value} value={practice.value}>{practice.label}</option>
+            ))}
           </select>
         </div>
         <div>
           <label htmlFor={`${idPrefix}-subtype`} className="mb-1 block text-xs font-medium text-muted-foreground">Role or medium</label>
-          <input id={`${idPrefix}-subtype`} value={value.subtype} disabled={disabled} onChange={(e) => update({ subtype: e.target.value })} maxLength={80} placeholder="Producer, painter…" className={inputClass} />
+          <input id={`${idPrefix}-subtype`} value={value.subtype} disabled={disabled} onChange={(e) => update({ subtype: e.target.value })} maxLength={80} placeholder="Propmaker, producer, painter…" className={inputClass} />
         </div>
       </div>
       <div>

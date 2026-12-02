@@ -7,12 +7,14 @@ interface ProfileTabsProps {
   profile: Profile;
   children: React.ReactNode;
   isOwnProfile?: boolean;
+  tab: string;
+  onTabChange: (tab: string) => void;
 }
 
-const ProfileTabs: React.FC<ProfileTabsProps> = ({ profile, children, isOwnProfile = false }) => {
+const ProfileTabs: React.FC<ProfileTabsProps> = ({ children, isOwnProfile = false, tab, onTabChange }) => {
   return (
-    <Tabs defaultValue="overview" className="w-full">
-      <TabsList className={`grid w-full grid-cols-2 ${isOwnProfile ? 'lg:grid-cols-6' : 'lg:grid-cols-5'}`}>
+    <Tabs value={tab} onValueChange={onTabChange} className="w-full">
+      <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1">
         <TabsTrigger value="overview">Overview</TabsTrigger>
         <TabsTrigger value="content">Content</TabsTrigger>
         <TabsTrigger value="events">Events</TabsTrigger>
