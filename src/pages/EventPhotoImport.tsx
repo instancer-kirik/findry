@@ -11,6 +11,8 @@ import {
   LoaderCircle,
   RotateCcw,
   ScanLine,
+  Sparkles,
+  Square,
 } from "lucide-react";
 import { toast } from "sonner";
 import Layout from "@/components/layout/Layout";
@@ -34,6 +36,8 @@ import {
   validateEventDraft,
   type EventDraft,
 } from "@/lib/event-import";
+import { eventDraftFromText, readFlyerLocally } from "@/lib/event-ocr";
+import { requestPhotoFunction } from "@/lib/photo-function";
 
 const EVENT_TYPES = ["concert", "exhibition", "workshop", "gallery", "festival", "networking", "other"] as const;
 
@@ -67,10 +71,13 @@ export default function EventPhotoImport() {
   const { user, loading: authLoading } = useAuth();
   const fileRef = useRef<HTMLInputElement>(null);
   const requestRef = useRef<{ id: number; controller: AbortController } | null>(null);
+  const sequenceRef = useRef(0);
   const [photo, setPhoto] = useState("");
   const [draft, setDraft] = useState<EventDraft>(emptyEventDraft);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [reading, setReading] = useState(false);
+  const [progress, setProgress] = useState("");
+  const [readText, setReadText] = useState("");
   const [reviewOpen, setReviewOpen] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -80,6 +87,42 @@ export default function EventPhotoImport() {
 
   const update = <K extends keyof EventDraft>(key: K, value: EventDraft[K]) => {
     setDraft((current) => ({ ...current, [key]: value }));
+  };
+
+  const readImage = async (image: string, method: "free" | "ai") => {
+    requestRef.current?.controller.abort();
+    const controller = new AbortController();
+    const id = ++sequenceRef.current;
+    requestRef.current = { id, controller };
+    setReading(true);
+    setError("");
+    setProgress(method === "free" ? "Preparing the free reader…" : "Reading with AI…");
+    try {
+      if (method === "free") {
+        const result = await readFlyerLocally(image, controller.signal, (message) => {
+          if (requestRef.current?.id === id) setProgress(message);
+        });
+        if (controller.signal.aborted || requestRef.current?.id !== id) return;
+        setReadText(result.text);
+        setDraft(result.draft);
+        setWarnings(result.warnings);
+      } else {
+        const response = await requestPhotoFunction("event-photo-import", {
+          image, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        }, controller.signal);
+        const extracted = await readEventImportResponse(response);
+        if (controller.signal.aborted || requestRef.current?.id !== id) return;
+        setDraft(toEventDraft(extracted));
+        setWarnings(extracted.warnings);
+      }
+      setReviewOpen(true);
+    } catch (cause) {
+      if (controller.signal.aborted || requestRef.current?.id !== id) return;
+      setError(`${cause instanceof Error ? cause.message : "Couldn't read that flyer."} You can still enter the event manually below.`);
+      setReviewOpen(true);
+    } finally {
+      if (requestRef.current?.id === id) setReading(false);
+    }
   };
 
   const readPhoto = async (file: File) => {
@@ -98,7 +141,7 @@ export default function EventPhotoImport() {
 
     requestRef.current?.controller.abort();
     const controller = new AbortController();
-    const id = (requestRef.current?.id ?? 0) + 1;
+    const id = ++sequenceRef.current;
     requestRef.current = { id, controller };
     setReading(true);
     setReviewOpen(false);
@@ -106,31 +149,14 @@ export default function EventPhotoImport() {
     setError("");
     setWarnings([]);
     setDraft(emptyEventDraft());
+    setReadText("");
+    setProgress("Preparing photo…");
 
     try {
       const image = await shrinkPhoto(file);
       if (controller.signal.aborted) return;
       setPhoto(image);
-      const { data: sessionData } = await supabase.auth.getSession();
-      if (!sessionData.session) throw new Error("Your sign-in expired. Sign in again to read the flyer.");
-      const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/event-photo-import`, {
-        method: "POST",
-        signal: controller.signal,
-        headers: {
-          "Content-Type": "application/json",
-          apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-          Authorization: `Bearer ${sessionData.session.access_token}`,
-        },
-        body: JSON.stringify({
-          image,
-          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        }),
-      });
-      const extracted = await readEventImportResponse(response);
-      if (controller.signal.aborted || requestRef.current?.id !== id) return;
-      setDraft(toEventDraft(extracted));
-      setWarnings(extracted.warnings);
-      setReviewOpen(true);
+      await readImage(image, "free");
     } catch (cause) {
       if (controller.signal.aborted || requestRef.current?.id !== id) return;
       const message = cause instanceof Error ? cause.message : "Couldn't read that flyer.";
@@ -145,6 +171,7 @@ export default function EventPhotoImport() {
     requestRef.current?.controller.abort();
     requestRef.current = null;
     setPhoto("");
+    setReadText("");
     setDraft(emptyEventDraft());
     setWarnings([]);
     setReviewOpen(false);
@@ -262,31 +289,40 @@ export default function EventPhotoImport() {
                   <img src={photo} alt="Event listing being imported" className="max-h-[32rem] w-full object-contain" />
                 </div>
               ) : (
-                <button
-                  type="button"
-                  className="flex min-h-56 w-full flex-col items-center justify-center rounded-lg border border-dashed bg-muted/30 p-6 text-center transition-colors hover:border-primary hover:bg-muted/60 disabled:cursor-not-allowed disabled:opacity-50"
+                <Button
+                  variant="outline"
+                  className="flex h-auto min-h-56 w-full flex-col items-center justify-center whitespace-normal rounded-lg border-dashed bg-muted/30 p-6 text-center"
                   onClick={() => fileRef.current?.click()}
                   disabled={disabled || authLoading}
                 >
                   <ImagePlus className="mb-3 h-8 w-8 text-muted-foreground" />
                   <span className="font-medium">Choose a flyer or screenshot</span>
                   <span className="mt-1 text-sm text-muted-foreground">JPEG, PNG, or WebP · up to 12 MB</span>
-                </button>
+                </Button>
               )}
               <div className="flex flex-wrap gap-2">
                 <Button variant={photo ? "outline" : "default"} onClick={() => fileRef.current?.click()} disabled={disabled || authLoading}>
                   <ImagePlus className="mr-2 h-4 w-4" />{photo ? "Choose another photo" : "Choose photo"}
                 </Button>
                 {(photo || reviewOpen) && <Button variant="ghost" onClick={reset} disabled={saving}><RotateCcw className="mr-2 h-4 w-4" />Start over</Button>}
+                {photo && !created && !reading && <Button variant="outline" onClick={() => void readImage(photo, "free")} disabled={disabled}><ScanLine className="mr-2 h-4 w-4" />Read again · free</Button>}
+                {reading && <Button variant="outline" onClick={() => { requestRef.current?.controller.abort(); setReading(false); setReviewOpen(true); }}><Square className="mr-2 h-4 w-4" />Stop</Button>}
               </div>
               {reading && (
                 <div className="flex items-center gap-3 rounded-md border bg-muted/40 p-3 text-sm" role="status">
                   <LoaderCircle className="h-5 w-5 shrink-0 animate-spin text-primary" />
-                  Reading the listing. This can take a moment; keep this page open.
+                  {progress}
                 </div>
               )}
               {error && <Alert variant="destructive"><CircleAlert className="h-4 w-4" /><AlertDescription>{error}</AlertDescription></Alert>}
-              <p className="text-xs text-muted-foreground">The photo is used only to read the listing and is not added to your event.</p>
+              <p className="text-xs text-muted-foreground">Free text reading · on this device · no AI credits. The photo is not saved to your event.</p>
+              {photo && !created && <Button variant="outline" className="h-auto min-h-10 w-full whitespace-normal" onClick={() => void readImage(photo, "ai")} disabled={disabled}><Sparkles className="mr-2 h-4 w-4 shrink-0" />Read with AI · uses workspace credits</Button>}
+              {readText && <details className="rounded-md border p-3">
+                <summary className="cursor-pointer text-sm font-medium">Text from photo</summary>
+                <Label className="sr-only" htmlFor="import-read-text">Text from photo</Label>
+                <Textarea id="import-read-text" className="mt-3" rows={8} value={readText} onChange={(event) => setReadText(event.target.value)} disabled={reading || saving || !!created} />
+                <Button variant="outline" className="mt-2" disabled={disabled || !!created} onClick={() => { const result = eventDraftFromText(readText); setDraft(result.draft); setWarnings(result.warnings); }}><ScanLine className="mr-2 h-4 w-4" />Fill from corrected text</Button>
+              </details>}
             </CardContent>
           </Card>
 
@@ -301,7 +337,7 @@ export default function EventPhotoImport() {
                   {reading ? "The editable details will appear here." : "Choose a photo to fill in these details."}
                 </div>
               ) : (
-                <div className="space-y-4">
+                <fieldset className="min-w-0 space-y-4" disabled={reading || saving || !!created}>
                   {warnings.length > 0 && (
                     <Alert>
                       <CircleAlert className="h-4 w-4" />
@@ -379,7 +415,7 @@ export default function EventPhotoImport() {
                     {saving ? <LoaderCircle className="mr-2 h-5 w-5 animate-spin" /> : <CalendarPlus className="mr-2 h-5 w-5" />}
                     {saving ? "Creating event…" : created ? "Event created" : "Create event"}
                   </Button>
-                </div>
+                </fieldset>
               )}
             </CardContent>
           </Card>

@@ -13,6 +13,7 @@ import { Camera, ImagePlus, Loader2, Save, Trash2 } from "lucide-react";
 import CatalogCamera from "@/components/floorplan/CatalogCamera";
 import { freshCatalogItems } from "@/lib/catalog-batch";
 import { readCatalogResponse } from "@/lib/catalog-response";
+import { requestPhotoFunction } from "@/lib/photo-function";
 
 const PLACE = "Baltimore Hackerspace";
 const FLOORPLAN_ID = "617b20a6-8edf-4218-a6b4-ed6cfca9f749";
@@ -81,13 +82,7 @@ const HackerspaceScan = () => {
     const id = crypto.randomUUID();
     setShots(s => [{ id, preview: image, status: "working" as const }, ...s].slice(0, 12));
     try {
-      const { data: sessionData } = await supabase.auth.getSession();
-      if (!sessionData.session) throw new Error("Sign in to scan items");
-      const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/catalog-detect`, {
-        method: "POST", signal,
-        headers: { "Content-Type": "application/json", apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${sessionData.session.access_token}` },
-        body: JSON.stringify({ image, mode }),
-      });
+      const response = await requestPhotoFunction("catalog-detect", { image, mode }, signal);
       const data: any = await readCatalogResponse(response);
       if (signal.aborted) { setShots(s => s.filter(x => x.id !== id)); return false; }
       const msg = !response.ok ? data?.error ?? data?.message ?? `Recognition failed (${response.status})` : data?.error;

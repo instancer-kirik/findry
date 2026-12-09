@@ -31,6 +31,8 @@
 - [x] Verify public inventory search and compact/desktop hide/show controls without runtime errors.
 - [ ] Verify authenticated drag assignment and saved location readback — blocked by external Supabase without a managed test session.
 # Photo event import
+- [x] Make free on-device OCR the default, preserve review and calendar export, and correct the request address for both flyer and inventory readers.
+- [x] Verify real OCR from a fresh photo with no AI calls, date parsing, mobile controls, simulated save/calendar agreement, and both readers' streamed responses; 17 tests pass.
 - [x] Add authenticated flyer-photo extraction with an editable review before saving.
 - [x] Create the event and provide an Apple/Google/Outlook-compatible calendar download.
 - [x] Test calendar generation, response handling, signed-out UI, and Create Hub navigation; eight tests pass.

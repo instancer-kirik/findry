@@ -10,4 +10,6 @@
 - Keep camera recognition sequential and pause on failures; suppress exact repeated identities per explicit batch and release camera tracks on close/unmount so bulk capture cannot overlap requests or silently inflate quantities.
 - Stream recognition progress and the final reviewed candidate list across the browser boundary; this avoids buffering slow recognition and keeps interrupted replies from being mistaken for successful empty scans.
 - Reuse Fumbler's shared `artists`/`artist_media`/`user_artist_relationships` tables and private `artist-media` bucket for Follow suggestions (same backend); only artists with preview media are suggested, and uploads are shown through temporary signed links.
-- Keep flyer recognition in the authenticated `event-photo-import` edge function and save only user-reviewed event fields; generate the calendar file from that same reviewed draft so the app event and phone-calendar entry agree.
+- Read flyer text with lazy-loaded browser OCR and locally served worker/core/language assets by default; AI recognition is an explicit authenticated option, so free reading never spends workspace credits.
+- Parse OCR dates conservatively with chrono-node, preserve the original text and flag missing years/ambiguous dates; only save reviewed fields and generate the calendar from the same draft.
+- Send photo-recognition streams through the shared authenticated request helper using the Supabase client's configuration; optional environment variables must not send requests to the app's HTML page.
