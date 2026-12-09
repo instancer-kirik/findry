@@ -13,6 +13,7 @@ import {
   ArrowRight,
   Sparkles,
   Rocket,
+  ImagePlus,
 } from "lucide-react";
 import { motion } from "framer-motion";
 
@@ -24,6 +25,14 @@ const createOptions = [
     href: "/events/create",
     gradient: "from-rose-500/20 to-orange-500/20",
     iconColor: "text-rose-500",
+  },
+  {
+    title: "Import Event Photo",
+    description: "Turn a flyer or listing screenshot into an event and calendar entry",
+    icon: ImagePlus,
+    href: "/events/import-photo",
+    gradient: "from-primary/20 to-accent/20",
+    iconColor: "text-primary",
   },
   {
     title: "Start Project",

@@ -30,6 +30,7 @@ import {
   Bot,
   LayoutGrid,
   Swords,
+  ImagePlus,
   type LucideIcon,
 } from "lucide-react";
 
@@ -119,6 +120,7 @@ export const navigation: NavCategory[] = [
         title: "Events",
         links: [
           { href: "/events/upcoming", title: "Upcoming Events", description: "Browse shows & gatherings", icon: Calendar },
+          { href: "/events/import-photo", title: "Import Event Photo", description: "Flyer to event & phone calendar", icon: ImagePlus },
           { href: "/panels", title: "Convention Panels", description: "Live, timed multi-speaker sessions", icon: Mic },
           { href: "/matches", title: "Game Matches", description: "Tennis, D&D, racing & fighting game sessions", icon: Swords },
           { href: "/floorplans", title: "Venue Floorplans", description: "Vendor booths, gallery walls, walkable 3D", icon: LayoutGrid },
@@ -243,6 +245,7 @@ export const mobileNavSections = [
 
 export const createActions = [
   { href: "/events/create", title: "Create Event", icon: Plus },
+  { href: "/events/import-photo", title: "Import Event Photo", icon: ImagePlus },
   { href: "/projects/create", title: "Start Project", icon: Plus },
   { href: "/request-service", title: "Request Service", icon: Briefcase },
 ];

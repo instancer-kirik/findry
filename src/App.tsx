@@ -20,6 +20,7 @@ import ResourceIndexPage from "./pages/ResourceIndexPage";
 
 import CreateResource from "./pages/CreateResource";
 import CreateEvent from "./pages/CreateEvent";
+import EventPhotoImport from "./pages/EventPhotoImport";
 import EventDetail from "./pages/events/EventDetail";
 import EditEvent from "./pages/events/EditEvent";
 import EditProject from "./pages/EditProject";
@@ -159,6 +160,7 @@ const App: React.FC = () => {
         <Route path="/profile-setup" element={<ProfileSetup />} />
         <Route path="/create-event" element={<CreateEvent />} />
         <Route path="/events/create" element={<CreateEvent />} />
+        <Route path="/events/import-photo" element={<EventPhotoImport />} />
         <Route path="/events/edit/:eventId" element={<EditEvent />} />
         <Route path="/events/interested" element={<EventsInterested />} />
         <Route path="/events/upcoming" element={<EventsUpcoming />} />

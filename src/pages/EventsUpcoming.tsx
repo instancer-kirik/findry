@@ -4,7 +4,7 @@ import Layout from '@/components/layout/Layout';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Calendar, CalendarClock, Clock, HeartIcon, MapPin, Users } from 'lucide-react';
+import { Calendar, CalendarClock, Clock, HeartIcon, ImagePlus, MapPin, Users } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { Skeleton } from '@/components/ui/skeleton';
 import { format, isFuture, parseISO } from 'date-fns';
@@ -142,7 +142,11 @@ const EventsUpcoming = () => {
             <h1 className="text-3xl font-bold">Upcoming Events</h1>
             <p className="text-muted-foreground">Events happening soon</p>
           </div>
-          <div className="flex gap-4">
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => navigate('/events/import-photo')}>
+              <ImagePlus className="mr-2 h-4 w-4" />
+              Import flyer
+            </Button>
             <Button variant="outline" onClick={() => navigate('/events/interested')}>
               <HeartIcon className="mr-2 h-4 w-4" />
               My Interests

@@ -30,3 +30,8 @@
 - [x] Add a floating hide/show details control.
 - [x] Verify public inventory search and compact/desktop hide/show controls without runtime errors.
 - [ ] Verify authenticated drag assignment and saved location readback — blocked by external Supabase without a managed test session.
+# Photo event import
+- [x] Add authenticated flyer-photo extraction with an editable review before saving.
+- [x] Create the event and provide an Apple/Google/Outlook-compatible calendar download.
+- [x] Test calendar generation, response handling, signed-out UI, and Create Hub navigation; eight tests pass.
+- [ ] Verify real signed-in recognition and event save — blocked by external Supabase without a managed test session.

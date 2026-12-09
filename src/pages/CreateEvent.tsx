@@ -541,7 +541,12 @@ const CreateEvent = () => {
   return (
     <Layout>
       <div className="container mx-auto py-8 px-4">
-        <h1 className="text-3xl font-bold mb-6">Create New Event</h1>
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl font-bold">Create New Event</h1>
+          <Button type="button" variant="outline" onClick={() => navigate('/events/import-photo')}>
+            Import from photo
+          </Button>
+        </div>
         
         <form onSubmit={(e) => e.preventDefault()} className="space-y-8">
           <EventDetailsForm
